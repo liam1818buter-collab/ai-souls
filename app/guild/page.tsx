@@ -6,6 +6,11 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Character } from '@/types/character';
 import {
+  initNotifications,
+  notifyGuildInvite,
+  getNotificationStatus,
+} from '@/lib/notifications';
+import {
   getGuildsWithMemberCount,
   searchGuilds,
   createGuild,
@@ -33,6 +38,21 @@ export default function GuildListPage() {
 
   useEffect(() => {
     loadInitialData();
+    initNotifications();
+
+    // Request notification permission after user interaction
+    const requestPermissionOnInteraction = () => {
+      const status = getNotificationStatus();
+      if (status.supported && status.permission === 'default') {
+        import('@/lib/notifications').then((mod) => mod.requestPermission());
+      }
+    };
+
+    window.addEventListener('click', requestPermissionOnInteraction, { once: true });
+
+    return () => {
+      window.removeEventListener('click', requestPermissionOnInteraction);
+    };
   }, []);
 
   async function loadInitialData() {
@@ -47,10 +67,19 @@ export default function GuildListPage() {
 
       if (charData) {
         setCharacter(charData);
-        
+
         // Check guild membership
+        const prevMembership = myMembership;
         const membership = await getCharacterGuildMembership(charData.id!);
         setMyMembership(membership);
+
+        // Notify if newly joined a guild
+        if (!prevMembership && membership) {
+          const guild = guilds.find((g) => g.id === membership.guild_id);
+          if (guild) {
+            notifyGuildInvite(guild.id, guild.name, 'Guild System');
+          }
+        }
       }
 
       // Load guilds
@@ -139,6 +168,13 @@ export default function GuildListPage() {
     setError(null);
     try {
       await joinGuild(guildId, character.id);
+
+      // Find guild info for notification
+      const guild = guilds.find((g) => g.id === guildId);
+      if (guild) {
+        notifyGuildInvite(guild.id, guild.name, 'Guild System');
+      }
+
       setSuccess('Successfully joined the guild!');
       await loadInitialData();
       router.push(`/guild/${guildId}`);

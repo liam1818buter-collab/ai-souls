@@ -134,7 +134,7 @@ export default function GuildDetailPage() {
     try {
       await sendChatMessage(guildId, character.id, newMessage.trim());
       setNewMessage('');
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to send message');
     } finally {
       setSendingMessage(false);
@@ -487,7 +487,6 @@ export default function GuildDetailPage() {
                   const quest = getExpeditionQuest(expedition.quest_id);
                   if (!quest) return null;
 
-                  const isInExpedition = expedition.party_size > 0; // Simplified check
                   const canJoin =
                     expedition.status === 'recruiting' &&
                     isMember &&

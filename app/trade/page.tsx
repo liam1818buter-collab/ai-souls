@@ -4,6 +4,11 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Character, BaseStats } from '@/types/character';
+import {
+  initNotifications,
+  notifyTradeOffer,
+  getNotificationStatus,
+} from '@/lib/notifications';
 import { 
   InventoryItem, 
   TradeOffer, 
@@ -47,6 +52,21 @@ export default function TradePage() {
   // Load data on mount
   useEffect(() => {
     loadData();
+    initNotifications();
+
+    // Request notification permission after user interaction
+    const requestPermissionOnInteraction = () => {
+      const status = getNotificationStatus();
+      if (status.supported && status.permission === 'default') {
+        import('@/lib/notifications').then((mod) => mod.requestPermission());
+      }
+    };
+
+    window.addEventListener('click', requestPermissionOnInteraction, { once: true });
+
+    return () => {
+      window.removeEventListener('click', requestPermissionOnInteraction);
+    };
   }, []);
 
   async function loadData() {
@@ -80,6 +100,15 @@ export default function TradePage() {
 
       // Load trades
       const trades = await getCharacterTrades(char.id!);
+
+      // Check for new incoming trades and notify
+      const currentIncomingIds = new Set(incomingTrades.map((t) => t.id));
+      trades.incoming.forEach((trade) => {
+        if (!currentIncomingIds.has(trade.id)) {
+          notifyTradeOffer(trade.id, trade.offererName, trade.offeredItem.name);
+        }
+      });
+
       setIncomingTrades(trades.incoming);
       setOutgoingTrades(trades.outgoing);
 

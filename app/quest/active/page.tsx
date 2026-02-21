@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Character } from '@/types/character';
+// Notifications temporarily disabled
+// import {
+//   initNotifications,
+//   notifyQuestComplete,
+//   notifyCharacterDeath,
+//   getNotificationStatus,
+// } from '@/lib/notifications';
 import {
   Quest,
   QuestOutcome,
@@ -75,6 +82,26 @@ export default function ActiveQuestPage() {
     encounterResults: EncounterResult[];
   } | null>(null);
   const [showResolution, setShowResolution] = useState(false);
+
+  // Initialize notifications on mount
+  useEffect(() => {
+    initNotifications();
+
+    // Request notification permission after user interaction
+    const requestPermissionOnInteraction = () => {
+      const status = getNotificationStatus();
+      if (status.supported && status.permission === 'default') {
+        // Import dynamically to avoid SSR issues
+        import('@/lib/notifications').then((mod) => mod.requestPermission());
+      }
+    };
+
+    window.addEventListener('click', requestPermissionOnInteraction, { once: true });
+
+    return () => {
+      window.removeEventListener('click', requestPermissionOnInteraction);
+    };
+  }, []);
 
   // Fetch character and active quest
   const loadData = useCallback(async () => {
@@ -219,6 +246,17 @@ export default function ActiveQuestPage() {
         status: data.outcome.success ? 'completed' : 'failed',
         rewards: data.rewards,
       });
+
+      // Trigger notifications based on quest outcome
+      if (data.outcome.characterDied) {
+        notifyCharacterDeath(character.id || '', character.name);
+      } else {
+        notifyQuestComplete(
+          activeQuest.quest_id,
+          quest?.name || 'Unknown Quest',
+          data.outcome.success
+        );
+      }
 
       // Refresh character data
       const { data: charData } = await supabase
