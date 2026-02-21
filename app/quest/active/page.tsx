@@ -83,20 +83,21 @@ export default function ActiveQuestPage() {
   } | null>(null);
   const [showResolution, setShowResolution] = useState(false);
 
-  // Initialize notifications on mount
+  // Initialize notifications on mount (temporarily disabled)
   useEffect(() => {
-    initNotifications();
+    // initNotifications();
 
     // Request notification permission after user interaction
-    const requestPermissionOnInteraction = () => {
-      const status = getNotificationStatus();
-      if (status.supported && status.permission === 'default') {
-        // Import dynamically to avoid SSR issues
-        import('@/lib/notifications').then((mod) => mod.requestPermission());
-      }
-    };
+    // const requestPermissionOnInteraction = () => {
+    //   const status = getNotificationStatus();
+    //   if (status.supported && status.permission === 'default') {
+    //     import('@/lib/notifications').then((mod) => mod.requestPermission());
+    //   }
+    // };
 
-    window.addEventListener('click', requestPermissionOnInteraction, { once: true });
+    // window.addEventListener('click', requestPermissionOnInteraction, { once: true });
+    // Notifications disabled for MVP
+    return;
 
     return () => {
       window.removeEventListener('click', requestPermissionOnInteraction);
@@ -247,16 +248,16 @@ export default function ActiveQuestPage() {
         rewards: data.rewards,
       });
 
-      // Trigger notifications based on quest outcome
-      if (data.outcome.characterDied) {
-        notifyCharacterDeath(character.id || '', character.name);
-      } else {
-        notifyQuestComplete(
-          activeQuest.quest_id,
-          quest?.name || 'Unknown Quest',
-          data.outcome.success
-        );
-      }
+      // Trigger notifications based on quest outcome (temporarily disabled)
+      // if (data.outcome.characterDied) {
+      //   notifyCharacterDeath(character.id || '', character.name);
+      // } else {
+      //   notifyQuestComplete(
+      //     activeQuest.quest_id,
+      //     quest?.name || 'Unknown Quest',
+      //     data.outcome.success
+      //   );
+      // }
 
       // Refresh character data
       const { data: charData } = await supabase
